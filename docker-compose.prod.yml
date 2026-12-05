@@ -1,0 +1,80 @@
+# Production override: HTTPS via Caddy (automatic Let's Encrypt certificates), no direct host
+# port on the app, resource limits and bounded JSON logs.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Requirements: a DNS A/AAAA record for CONTEXTCOLONY_DOMAIN pointing at this host, and
+# inbound TCP 80 + 443 (and UDP 443 for HTTP/3) open. See deploy/vps/README.md.
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  postgres:
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2g
+
+  contextcolony:
+    # Use a published image in production instead of building on the server, e.g.
+    # CONTEXTCOLONY_IMAGE=ghcr.io/OWNER/contextcolony:0.1.0  (replace OWNER with the GitHub org/user).
+    image: ${CONTEXTCOLONY_IMAGE:-contextcolony:local}
+    # Only reachable through Caddy on the internal network.
+    ports: !reset []
+    expose:
+      - "8080"
+    environment:
+      App__PublicUrl: https://${CONTEXTCOLONY_DOMAIN:?Set CONTEXTCOLONY_DOMAIN in .env}
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2g
+
+  worker:
+    environment:
+      App__PublicUrl: https://${CONTEXTCOLONY_DOMAIN:?Set CONTEXTCOLONY_DOMAIN in .env}
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2g
+
+  ollama:
+    logging: *default-logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      contextcolony:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      CONTEXTCOLONY_DOMAIN: ${CONTEXTCOLONY_DOMAIN:?Set CONTEXTCOLONY_DOMAIN in .env}
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 256m
+
+volumes:
+  caddy-data:
+  caddy-config:

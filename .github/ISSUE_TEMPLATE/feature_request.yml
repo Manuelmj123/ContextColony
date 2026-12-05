@@ -1,0 +1,42 @@
+name: Feature request
+description: Suggest an idea or improvement
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what makes it hard today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How should it work? Mention affected areas (MCP tools, dashboard, indexing, ...).
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: extension
+    attributes:
+      label: Is this an extension point?
+      description: Many additions fit existing extension points (see CONTRIBUTING.md).
+      options:
+        - Not sure
+        - Language analyzer
+        - Git provider
+        - AI provider
+        - Retrieval strategy
+        - MCP tool
+        - Agent integration
+        - None of these
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd be willing to open a pull request for this.

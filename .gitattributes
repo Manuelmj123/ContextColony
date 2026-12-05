@@ -1,0 +1,34 @@
+# Normalize all text files to LF in the repository and working tree (Docker, shell and CI
+# run on Linux). Windows-only scripts keep CRLF.
+* text=auto eol=lf
+
+*.sh         text eol=lf
+Dockerfile   text eol=lf
+*.Dockerfile text eol=lf
+*.yml        text eol=lf
+*.yaml       text eol=lf
+Caddyfile    text eol=lf
+*.conf       text eol=lf
+.env.example text eol=lf
+
+*.ps1        text eol=crlf
+*.psm1       text eol=crlf
+*.cmd        text eol=crlf
+*.bat        text eol=crlf
+
+# Binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.webp  binary
+*.woff  binary
+*.woff2 binary
+*.pfx   binary
+*.snk   binary
+*.dump  binary
+
+# GitHub linguist: don't count examples and generated migrations as project code.
+examples/** linguist-documentation
+src/ContextColony.Infrastructure/Persistence/Migrations/** linguist-generated

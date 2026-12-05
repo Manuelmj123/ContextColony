@@ -1,0 +1,76 @@
+name: Bug report
+description: Something isn't working as expected
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please **do not** include secrets, API keys, private source code or
+        private repository names. Security vulnerabilities must be reported privately — see SECURITY.md.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start with `docker compose up -d`
+        2. Register a repository ...
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Installation / Docker
+        - Repository indexing
+        - Knowledge / learning
+        - Retrieval / search
+        - MCP server (HTTP)
+        - MCP server (stdio)
+        - Dashboard
+        - AI providers
+        - Deployment (VPS / Azure)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ContextColony version
+      description: Shown in the dashboard and at `/api/setup/status`, or the image tag.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment
+      options:
+        - Docker Compose (local)
+        - Docker Compose (production override)
+        - Azure Container Apps
+        - Other / from source
+  - type: input
+    id: environment
+    attributes:
+      label: Host OS / Docker version
+      placeholder: "Windows 11 + Docker Desktop 4.x / Ubuntu 24.04 + Docker 27"
+  - type: input
+    id: agent
+    attributes:
+      label: Agent / MCP client (if relevant)
+      placeholder: "Claude Code x.y, Codex CLI x.y, ..."
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: "`docker compose logs --tail 200 contextcolony` — redact anything sensitive."
+      render: text

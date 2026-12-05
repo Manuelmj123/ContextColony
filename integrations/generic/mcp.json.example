@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "contextcolony": {
+      "type": "http",
+      "url": "${CONTEXTCOLONY_URL:-http://localhost:8080}/mcp",
+      "headers": {
+        "Authorization": "Bearer ${CONTEXTCOLONY_API_KEY}"
+      }
+    },
+    "contextcolony-stdio": {
+      "type": "stdio",
+      "command": "docker",
+      "args": ["exec", "-i", "-e", "CONTEXTCOLONY_API_KEY", "contextcolony", "contextcolony-mcp"],
+      "env": {
+        "CONTEXTCOLONY_API_KEY": "${CONTEXTCOLONY_API_KEY}"
+      }
+    }
+  }
+}

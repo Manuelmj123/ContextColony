@@ -1,0 +1,41 @@
+# ContextColony behind Caddy with automatic HTTPS (Let's Encrypt / ZeroSSL).
+# Used by docker-compose.prod.yml; the domain comes from the caddy service environment:
+#   CONTEXTCOLONY_DOMAIN  public host name, e.g. colony.example.com (DNS must point at this host)
+{
+	# Global options. Optional ACME account e-mail (recommended for certificate expiry notices):
+	# email you@your-domain
+}
+
+{$CONTEXTCOLONY_DOMAIN} {
+	encode zstd gzip
+
+	# MCP Streamable HTTP: responses may stream (SSE); never buffer them, no proxy timeouts.
+	handle /mcp* {
+		reverse_proxy contextcolony:8080 {
+			flush_interval -1
+			transport http {
+				read_timeout 0
+				write_timeout 0
+			}
+		}
+	}
+
+	# Everything else: dashboard, REST API, SignalR (/hubs — WebSocket upgrades are proxied
+	# automatically), health endpoints.
+	handle {
+		reverse_proxy contextcolony:8080
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

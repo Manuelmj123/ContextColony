@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/OWNER/contextcolony/security/advisories/new
+    about: Please report vulnerabilities privately (see SECURITY.md), never in a public issue.
+  - name: Questions and ideas
+    url: https://github.com/OWNER/contextcolony/discussions
+    about: Ask usage questions and discuss ideas in GitHub Discussions.
