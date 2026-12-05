@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ContextColony.Api/ContextColony.Api.csproj" />
+    <Project Path="src/ContextColony.Application/ContextColony.Application.csproj" />
+    <Project Path="src/ContextColony.Domain/ContextColony.Domain.csproj" />
+    <Project Path="src/ContextColony.Infrastructure/ContextColony.Infrastructure.csproj" />
+    <Project Path="src/ContextColony.Mcp/ContextColony.Mcp.csproj" />
+    <Project Path="src/ContextColony.McpStdio/ContextColony.McpStdio.csproj" />
+    <Project Path="src/ContextColony.Worker/ContextColony.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ContextColony.Tests/ContextColony.Tests.csproj" />
+  </Folder>
+</Solution>
