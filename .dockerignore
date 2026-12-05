@@ -1,0 +1,52 @@
+# Keep the build context small and free of secrets.
+# The Dockerfile needs: ContextColony.slnx, Directory.*.props, src/**, web/** (sources only).
+
+# VCS / IDE / OS
+.git
+.gitignore
+.gitattributes
+.github
+.vs
+.vscode
+.idea
+*.user
+*.suo
+**/.DS_Store
+**/Thumbs.db
+
+# .NET build output
+**/bin
+**/obj
+**/TestResults
+artifacts
+
+# Node
+**/node_modules
+**/dist
+web/coverage
+**/.vite
+**/*.tsbuildinfo
+**/npm-debug.log*
+
+# Secrets and local state
+.env
+.env.*
+!.env.example
+**/*.pfx
+**/*.pem
+**/*.key
+backups
+data
+
+# Not needed inside the image
+tests
+docs
+deploy
+scripts
+examples
+integrations
+*.md
+!web/**/*.md
+docker-compose*.yml
+Dockerfile*
+.dockerignore

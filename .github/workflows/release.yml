@@ -1,0 +1,142 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)publish, e.g. v0.1.0"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  # Image: ghcr.io/<owner>/contextcolony (lowercased below; GHCR requires lowercase names).
+  IMAGE_NAME: contextcolony
+
+jobs:
+  image:
+    name: Build & push multi-arch image
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Image name and tag
+        id: image
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          echo "name=${REGISTRY}/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ steps.image.outputs.name }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ steps.image.outputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ steps.image.outputs.tag }}
+            type=semver,pattern={{major}},value=${{ steps.image.outputs.tag }},enable=${{ !startsWith(steps.image.outputs.tag, 'v0.') }}
+            type=raw,value=latest,enable=${{ !contains(steps.image.outputs.tag, '-') }}
+          labels: |
+            org.opencontainers.image.title=ContextColony
+            org.opencontainers.image.licenses=MIT
+
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: mode=max
+          sbom: true
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-name: ${{ steps.image.outputs.name }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+  github-release:
+    name: GitHub release
+    runs-on: ubuntu-latest
+    needs: image
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ needs.image.outputs.version }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          # Extract the "## [<version>]" section of CHANGELOG.md (Keep a Changelog format).
+          awk -v ver="$VERSION" '
+            $0 ~ "^## \\[" ver "\\]" { found=1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "See CHANGELOG.md for details." > release-notes.md
+          fi
+          {
+            echo ""
+            echo "### Container image"
+            echo ""
+            echo '```'
+            echo "docker pull ghcr.io/${OWNER,,}/contextcolony:${VERSION}"
+            echo '```'
+          } >> release-notes.md
+          cat release-notes.md
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: ContextColony ${{ needs.image.outputs.version }}
+          body_path: release-notes.md
+          prerelease: ${{ contains(inputs.tag || github.ref_name, '-') }}
+          files: |
+            docker-compose.yml
+            docker-compose.prod.yml
+            .env.example

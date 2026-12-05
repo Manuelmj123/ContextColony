@@ -7,3 +7,60 @@ dist/
 .vs/
 .idea/
 artifacts/
+
+# ---- .NET ----
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Tt]est[Rr]esult*/
+*.trx
+*.coverage
+coverage*.xml
+coverage*.json
+*.suo
+*.userprefs
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+.nuget/
+project.lock.json
+*.binlog
+
+# ---- Node / web ----
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+web/coverage/
+*.tsbuildinfo
+.vite/
+.eslintcache
+
+# ---- Environment / secrets ----
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+/secrets/
+
+# ---- Local data ----
+/backups/
+/data/
+*.dump
+
+# ---- IDE / OS ----
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ---- Claude Code local settings ----
+.claude/settings.local.json

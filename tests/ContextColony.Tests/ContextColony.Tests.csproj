@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ContextColony.Infrastructure\ContextColony.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\ContextColony.Mcp\ContextColony.Mcp.csproj" />
+    <ProjectReference Include="..\..\src\ContextColony.Api\ContextColony.Api.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

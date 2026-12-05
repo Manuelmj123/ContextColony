@@ -1,0 +1,31 @@
+# ContextColony for Codex CLI — add ONE of the blocks below to ~/.codex/config.toml
+# (or to a trusted project's .codex/config.toml). Never commit real API keys.
+# Docs: https://developers.openai.com/codex/mcp
+
+# --- Option A: Streamable HTTP (recommended; works for local and shared/team servers) -------------------
+# The key is read from the environment variable named in bearer_token_env_var, so it is never stored here:
+#   export CONTEXTCOLONY_API_KEY=<YOUR_API_KEY>            # bash/zsh
+#   $env:CONTEXTCOLONY_API_KEY = "<YOUR_API_KEY>"          # PowerShell
+# Equivalent CLI:
+#   codex mcp add contextcolony --url http://localhost:8080/mcp --bearer-token-env-var CONTEXTCOLONY_API_KEY
+# Note: older Codex releases needed `experimental_use_rmcp_client = true` at the top level for HTTP
+# servers; current releases do not. Upgrade Codex if HTTP servers are not recognised.
+[mcp_servers.contextcolony]
+url = "http://localhost:8080/mcp"            # team server: "https://colony.example.com/mcp"
+bearer_token_env_var = "CONTEXTCOLONY_API_KEY"
+startup_timeout_sec = 20
+tool_timeout_sec = 60
+
+# --- Option B: stdio through the running Docker container ------------------------------------------------
+# Runs the MCP stdio binary inside the `contextcolony` container (local Docker Compose install only).
+# env_vars forwards CONTEXTCOLONY_API_KEY from your shell to `docker`, and `-e CONTEXTCOLONY_API_KEY`
+# (without a value) passes it on into the container.
+# Equivalent CLI:
+#   codex mcp add contextcolony-stdio -- docker exec -i -e CONTEXTCOLONY_API_KEY contextcolony contextcolony-mcp
+#
+# [mcp_servers.contextcolony-stdio]
+# command = "docker"
+# args = ["exec", "-i", "-e", "CONTEXTCOLONY_API_KEY", "contextcolony", "contextcolony-mcp"]
+# env_vars = ["CONTEXTCOLONY_API_KEY"]
+# startup_timeout_sec = 30
+# tool_timeout_sec = 60

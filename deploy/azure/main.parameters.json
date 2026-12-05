@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "namePrefix": { "value": "contextcolony" },
+    "image": { "value": "ghcr.io/OWNER/contextcolony:0.1.0" },
+    "postgresAdminLogin": { "value": "colonyadmin" },
+    "postgresSkuName": { "value": "Standard_B2s" },
+    "postgresSkuTier": { "value": "Burstable" },
+    "postgresStorageSizeGB": { "value": 32 },
+    "deployWorker": { "value": true },
+    "workerMinReplicas": { "value": 1 },
+    "workerMaxReplicas": { "value": 3 },
+    "useAzureFiles": { "value": false },
+    "publicUrl": { "value": "" },
+    "bootstrapAdminEmail": { "value": "" },
+    "mcpRateLimitPerMinute": { "value": 120 }
+  }
+}

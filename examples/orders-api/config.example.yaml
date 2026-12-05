@@ -1,0 +1,12 @@
+# Example deployment configuration for orders-api (placeholders only — real values come from the
+# platform's secret store and are injected as environment variables).
+#
+# AWS access keys look like this (AWS's own documented example key, kept to demonstrate secret redaction):
+#   AKIAIOSFODNN7EXAMPLE
+env:
+  ConnectionStrings__Orders: "Host=orders-db;Port=5432;Database=orders;Username=orders;Password=CHANGE_ME"
+  RabbitMq__Url: "amqp://guest:CHANGE_ME@rabbitmq:5672/"
+  Stripe__SecretKey: "CHANGE_ME"
+resources:
+  cpu: "500m"
+  memory: "256Mi"
