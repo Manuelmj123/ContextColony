@@ -89,12 +89,10 @@ Details: [docs/architecture.md](docs/architecture.md).
 Requirements: Docker Desktop (Windows, macOS) or Docker Engine with Compose v2 (Linux). Nothing else.
 
 ```bash
-git clone https://github.com/OWNER/contextcolony.git && cd contextcolony
+git clone https://github.com/Manuelmj123/ContextColony.git && cd ContextColony
 docker compose up -d --build
 # open http://localhost:8080
 ```
-
-`OWNER` is a placeholder for the GitHub user or organization hosting the repository.
 
 Or use the bootstrap script, which also creates `.env` with a random database password and waits until the
 platform is ready:
@@ -263,8 +261,7 @@ See [SECURITY.md](SECURITY.md) to report a vulnerability and [docs/security.md](
 | Scaling workers, HTTPS, team setup | [docs/deployment.md](docs/deployment.md) |
 | Backups, upgrades, monitoring | [docs/operations.md](docs/operations.md) |
 
-Release images are published to `ghcr.io/OWNER/contextcolony` (amd64 and arm64), where `OWNER` is the GitHub user
-or organization publishing the project.
+Release images are published to `ghcr.io/manuelmj123/contextcolony` (amd64 and arm64).
 
 ## Documentation
 

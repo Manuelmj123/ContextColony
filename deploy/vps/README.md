@@ -45,7 +45,7 @@ docker compose version
 
 ```bash
 sudo mkdir -p /opt/contextcolony && sudo chown "$USER" /opt/contextcolony
-git clone https://github.com/OWNER/contextcolony.git /opt/contextcolony   # OWNER = publishing org/user
+git clone https://github.com/Manuelmj123/ContextColony.git /opt/contextcolony
 cd /opt/contextcolony
 cp .env.example .env
 ```
@@ -57,7 +57,7 @@ POSTGRES_PASSWORD=<long random letters+digits>     # e.g. openssl rand -base64 3
 CONTEXTCOLONY_DOMAIN=colony.example.com
 CONTEXTCOLONY_PUBLIC_URL=https://colony.example.com
 # Use the published image instead of building on the server (recommended):
-CONTEXTCOLONY_IMAGE=ghcr.io/OWNER/contextcolony:0.1.0
+CONTEXTCOLONY_IMAGE=ghcr.io/manuelmj123/contextcolony:0.1.0
 # Optional unattended admin creation:
 CONTEXTCOLONY_ADMIN_EMAIL=admin@example.com
 CONTEXTCOLONY_ADMIN_PASSWORD=<strong password>

@@ -32,8 +32,8 @@ register GitHub, Azure DevOps or generic Git repositories instead.
 
 - Azure CLI 2.60+ (`az version`) with Bicep (`az bicep install`)
 - A resource group and permission to create the resources above
-- A published image. Releases are pushed to `ghcr.io/OWNER/contextcolony:<version>` by the release
-  workflow (replace `OWNER` with the GitHub user/organization that publishes the image). If the
+- A published image. Releases are pushed to `ghcr.io/manuelmj123/contextcolony:<version>` by the release
+  workflow. If the
   package is private, pass `registryServer=ghcr.io`, `registryUsername` and a `registryPassword`
   token with `read:packages`.
 
@@ -69,7 +69,7 @@ Optional parameters you can add with `--parameters name=value`:
 
 | Parameter | Default | Notes |
 |---|---|---|
-| `image` | `ghcr.io/OWNER/contextcolony:latest` | Pin a version tag in production |
+| `image` | `ghcr.io/manuelmj123/contextcolony:latest` | Pin a version tag in production |
 | `deployWorker` | `true` | `false` runs background jobs inside the API app |
 | `workerMinReplicas` / `workerMaxReplicas` | `1` / `3` | Jobs are claimed with `FOR UPDATE SKIP LOCKED`, so replicas never process the same job |
 | `apiMinReplicas` / `apiMaxReplicas` | `1` / `1` | Keep the API at one replica unless you configure session affinity: SignalR connections and MCP sessions are held per replica |
@@ -113,8 +113,8 @@ webhook URLs and agent setup snippets use the custom domain.
 ## Upgrades
 
 ```bash
-az containerapp update -g rg-contextcolony -n contextcolony-api    --image ghcr.io/OWNER/contextcolony:<new-version>
-az containerapp update -g rg-contextcolony -n contextcolony-worker --image ghcr.io/OWNER/contextcolony:<new-version>
+az containerapp update -g rg-contextcolony -n contextcolony-api    --image ghcr.io/manuelmj123/contextcolony:<new-version>
+az containerapp update -g rg-contextcolony -n contextcolony-worker --image ghcr.io/manuelmj123/contextcolony:<new-version>
 ```
 
 Update the API first (it applies migrations), then the worker. Or change `image` in

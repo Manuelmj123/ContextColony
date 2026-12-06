@@ -113,6 +113,9 @@ public static class RelationshipBuilder
             .SelectMany(r => r.Profile.ProvidesPackages.Select(p => (Key: "package:" + p.Trim().ToLowerInvariant(), Repo: r.Id)))
             .ToLookup(x => x.Key, x => x.Repo);
 
+        var schemaSize = SchemaSizes(g);
+        Guid SchemaOwner(IEnumerable<Guid> definers, Guid? current) => PickSchemaOwner(g, schemaSize, definers, current);
+
         foreach (var node in g.Nodes.Values)
         {
             var incoming = g.Incoming[node.Id].ToList();
@@ -133,6 +136,9 @@ public static class RelationshipBuilder
                 case GraphNodeKind.Contract:
                 case GraphNodeKind.Package:
                 {
+                    // "GET /" or "GET /{}" (an Express router mounted elsewhere, a root controller) exists in nearly
+                    // every service; meeting on such a node says nothing about who calls whom.
+                    if (node.Kind == GraphNodeKind.Endpoint && !HasLiteralRouteSegment(node.Key)) break;
                     var providers = incoming.Where(e => GraphSnapshot.ProviderKinds.Contains(e.Kind)).Select(g.ActorRepo).ToHashSet();
                     if (node.RepositoryId is { } owner) providers.Add(owner);
                     foreach (var p in providedPackages[node.Key]) providers.Add(p);
@@ -159,6 +165,23 @@ public static class RelationshipBuilder
                         .GroupBy(g.ActorRepo).Where(x => x.Key is not null)
                         .Select(x => (Repo: x.Key!.Value, Writes: x.Any(e => e.Kind == GraphEdgeKind.Writes), Edge: x.First())).ToList();
                     var label = node.Kind switch { GraphNodeKind.Table => "table", GraphNodeKind.StoredProcedure => "stored procedure", _ => "database" };
+                    var kindLabel = node.Kind == GraphNodeKind.Database ? "shared-database" : "shared-table";
+
+                    // A repository that defines the object (CREATE TABLE / CREATE PROCEDURE) is its owner: everyone else
+                    // using it depends on that repository, not on each other. Two apps reading the same table are not
+                    // linked to one another, they are both linked to the schema.
+                    var definitions = incoming.Where(e => e.Kind == GraphEdgeKind.Contains && g.ActorRepo(e) is not null).ToList();
+                    if (definitions.Count > 0)
+                    {
+                        var owner = SchemaOwner(definitions.Select(e => g.ActorRepo(e)!.Value).Distinct(), node.RepositoryId);
+                        foreach (var e in incoming.Where(e => e.Kind != GraphEdgeKind.Contains || g.ActorRepo(e) != owner))
+                        {
+                            if (!(GraphSnapshot.DataKinds.Contains(e.Kind) || e.Kind is GraphEdgeKind.Calls or GraphEdgeKind.DependsOn or GraphEdgeKind.Contains)) continue;
+                            Add(g.ActorRepo(e), owner, kindLabel, $"{label} {name}", e.Confidence * 0.9, g.EvidenceOf(e));
+                        }
+                        break;
+                    }
+
                     for (var i = 0; i < users.Count; i++)
                         for (var j = i + 1; j < users.Count; j++)
                         {
@@ -166,7 +189,7 @@ public static class RelationshipBuilder
                             // the reader depends on the writer; otherwise order by name for a stable single relationship
                             if (a.Writes && !b.Writes) (a, b) = (b, a);
                             else if (a.Writes == b.Writes && string.CompareOrdinal(g.RepoName(a.Repo), g.RepoName(b.Repo)) > 0) (a, b) = (b, a);
-                            Add(a.Repo, b.Repo, node.Kind == GraphNodeKind.Database ? "shared-database" : "shared-table", $"{label} {name}",
+                            Add(a.Repo, b.Repo, kindLabel, $"{label} {name}",
                                 Math.Min(a.Edge.Confidence, b.Edge.Confidence) * 0.9, g.EvidenceOf(a.Edge));
                         }
                     break;
@@ -183,4 +206,28 @@ public static class RelationshipBuilder
             })
             .OrderBy(r => r.SourceRepositoryName).ThenBy(r => r.TargetRepositoryName).ThenBy(r => r.Kind).ToList();
     }
+
+    /// <summary>True when an endpoint key (<c>endpoint:GET /api/{}</c>) has at least one non-placeholder path segment.</summary>
+    public static bool HasLiteralRouteSegment(string endpointKey)
+    {
+        var slash = endpointKey.IndexOf('/');
+        if (slash < 0) return false;
+        return endpointKey[slash..].Split('/', StringSplitOptions.RemoveEmptyEntries).Any(s => s != "{}" && s != "*");
+    }
+
+    /// <summary>How many tables and stored procedures each repository defines (Contains edges).</summary>
+    public static Dictionary<Guid, int> SchemaSizes(GraphSnapshot g) =>
+        g.Edges.Where(e => e.Kind == GraphEdgeKind.Contains && g.Nodes[e.TargetNodeId].Kind is GraphNodeKind.Table or GraphNodeKind.StoredProcedure)
+            .GroupBy(g.ActorRepo).Where(x => x.Key is not null)
+            .ToDictionary(x => x.Key!.Value, x => x.Select(e => e.TargetNodeId).Distinct().Count());
+
+    /// <summary>
+    /// Among several repositories that all define the same table, the one defining the most schema objects wins
+    /// (a dedicated database project beats an app's setup script); then the current owner; then the name, for stability.
+    /// </summary>
+    public static Guid PickSchemaOwner(GraphSnapshot g, Dictionary<Guid, int> schemaSize, IEnumerable<Guid> definers, Guid? current) =>
+        definers.OrderByDescending(r => schemaSize.GetValueOrDefault(r))
+            .ThenByDescending(r => r == current)
+            .ThenBy(r => g.RepoName(r), StringComparer.Ordinal)
+            .First();
 }

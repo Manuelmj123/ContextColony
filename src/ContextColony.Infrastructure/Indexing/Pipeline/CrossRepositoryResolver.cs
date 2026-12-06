@@ -85,11 +85,14 @@ public sealed partial class CrossRepositoryResolver(ColonyDbContext db, NpgsqlDa
             .Select(r => (r.Repo, Ep: ParseEndpoint(r.Key))).Where(x => x.Ep != null).Select(x => (x.Repo, Ep: x.Ep!.Value)).Distinct().ToList();
         var consumed = refs.Where(r => r.NodeKind == GraphNodeKind.Endpoint && r.Edge == GraphEdgeKind.Consumes)
             .Select(r => (r.Repo, Ep: ParseEndpoint(r.Key))).Where(x => x.Ep != null).Select(x => (x.Repo, Ep: x.Ep!.Value)).Distinct().ToList();
+        // Relative calls from a repository that serves HTTP itself most likely go to its own backend (same origin),
+        // so only pure clients (mobile apps, SPAs without a server) get the "base URL carries /api" matching.
+        var servers = provided.Select(p => p.Repo).ToHashSet();
         foreach (var c in consumed)
         foreach (var p in provided)
         {
             if (c.Repo == p.Repo) continue;
-            var conf = MatchEndpoint(c.Ep.Method, c.Ep.Segments, p.Ep.Method, p.Ep.Segments);
+            var conf = MatchEndpoint(c.Ep.Method, c.Ep.Segments, p.Ep.Method, p.Ep.Segments, allowBasePrefix: !servers.Contains(c.Repo));
             if (conf <= 0) continue;
             Add(c.Repo, p.Repo, GraphEdgeKind.Calls, conf, $"{c.Ep.Method} {c.Ep.Route} → {p.Ep.Method} {p.Ep.Route}");
         }
@@ -156,7 +159,7 @@ public sealed partial class CrossRepositoryResolver(ColonyDbContext db, NpgsqlDa
     /// Exact routes: 0.95 (0.85 via ANY). Consumer has extra leading segments (gateway/base path) and the provider route
     /// matches its tail on ≥ 2 segments: 0.7. Template segments <c>{}</c> match anything but count less.
     /// </summary>
-    public static double MatchEndpoint(string consumerMethod, string[] consumer, string providerMethod, string[] provider)
+    public static double MatchEndpoint(string consumerMethod, string[] consumer, string providerMethod, string[] provider, bool allowBasePrefix = true)
     {
         var methodsEqual = consumerMethod == providerMethod;
         var anyMethod = consumerMethod == "ANY" || providerMethod == "ANY";
@@ -166,6 +169,7 @@ public sealed partial class CrossRepositoryResolver(ColonyDbContext db, NpgsqlDa
         {
             if (!SegmentsMatch(consumer, 0, provider, out var wildcards)) return 0;
             if (wildcards == consumer.Length) return 0; // "/{}" vs "/{}" says nothing
+            if (!WildcardsPlausible(consumer, provider)) return 0;
             var conf = methodsEqual ? 0.95 : 0.85;
             return wildcards > 0 && consumer.Zip(provider).Any(z => z.First != z.Second) ? conf - 0.1 : conf;
         }
@@ -176,8 +180,48 @@ public sealed partial class CrossRepositoryResolver(ColonyDbContext db, NpgsqlDa
             if (provider.Length - wildcards < 2) return 0; // need at least two literal segments in common
             return methodsEqual ? 0.7 : 0.6;
         }
+        if (allowBasePrefix && provider.Length > consumer.Length && provider.Length - consumer.Length <= 2)
+        {
+            // The client's base URL carries the API prefix: `${API_BASE}Cart` with API_BASE = "https://host/api/"
+            // calls the provider's "/api/cart". Only conventional prefixes qualify, never an arbitrary leading segment,
+            // and placeholders must line up exactly (a client's "{id}" never stands for the provider's literal "phone").
+            var offset = provider.Length - consumer.Length;
+            if (!provider.Take(offset).All(IsBasePathSegment)) return 0;
+            for (var i = 0; i < consumer.Length; i++)
+                if (consumer[i] != provider[offset + i]) return 0;
+            var literals = consumer.Count(s => s != "{}");
+            if (literals < 1) return 0;
+            var conf = methodsEqual ? 0.7 : 0.6;
+            return literals >= 2 ? conf : conf - 0.1;
+        }
         return 0;
     }
+
+    /// <summary>
+    /// Placeholders standing in for literals must be believable: never crossed (the consumer's literal against a provider
+    /// placeholder <i>and</i> a consumer placeholder against a provider literal, as in <c>customers/dashboard/{}</c> vs
+    /// <c>customers/{}/history</c>), and whenever a literal is matched by a placeholder at least two literals must agree
+    /// exactly (<c>order/refund</c> vs <c>{}/refund</c> is too thin).
+    /// </summary>
+    private static bool WildcardsPlausible(string[] consumer, string[] provider)
+    {
+        int consumerLiteralVsWildcard = 0, consumerWildcardVsLiteral = 0, equalLiterals = 0;
+        for (var i = 0; i < consumer.Length; i++)
+        {
+            var (a, b) = (consumer[i], provider[i]);
+            if (a == b) { if (a != "{}") equalLiterals++; }
+            else if (b == "{}") consumerLiteralVsWildcard++;
+            else if (a == "{}") consumerWildcardVsLiteral++;
+        }
+        if (consumerLiteralVsWildcard > 0 && consumerWildcardVsLiteral > 0) return false;
+        if (consumerLiteralVsWildcard + consumerWildcardVsLiteral > 0 && equalLiterals < 2) return false;
+        return true;
+    }
+
+    private static bool IsBasePathSegment(string segment) => BasePathSegmentRegex().IsMatch(segment);
+
+    [GeneratedRegex(@"^(?:api|apis|rest|services?|v\d+(?:\.\d+)?)$")]
+    private static partial Regex BasePathSegmentRegex();
 
     private static bool SegmentsMatch(string[] consumer, int offset, string[] provider, out int wildcards)
     {

@@ -73,6 +73,9 @@ public static partial class AnalysisKit
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
         var r = raw.Trim();
+        // `${API_BASE}Auth/Login`: a base URL that already ends in "/" glued to a relative path
+        var glued = GluedBasePlaceholderRegex().Match(r);
+        if (glued.Success) r = "/" + r[glued.Length..];
         // leading placeholder = base url
         r = LeadingPlaceholderRegex().Replace(r, "");
         r = PrintfRegex().Replace(r, "{}");
@@ -333,6 +336,9 @@ public static partial class AnalysisKit
 
     [GeneratedRegex(@"^(?:\$\{[^}]*\}|\{[^}]*\}|%[sv])(?=/|$)")]
     private static partial Regex LeadingPlaceholderRegex();
+    // only placeholders named like a base URL qualify, so `${user}profile` is not taken for a route
+    [GeneratedRegex(@"^\$\{\s*(?:this\.)?[\w$.]*(?:base|url|uri|host|endpoint|root|origin)[\w$]*\s*\}(?=[A-Za-z_])", RegexOptions.IgnoreCase)]
+    private static partial Regex GluedBasePlaceholderRegex();
     [GeneratedRegex(@"%[sdvq]")]
     private static partial Regex PrintfRegex();
     [GeneratedRegex(@"^(application|text|image|audio|video|multipart|font|message|model)/", RegexOptions.IgnoreCase)]
@@ -341,7 +347,12 @@ public static partial class AnalysisKit
     private static partial Regex RelativeRouteRegex();
     [GeneratedRegex(@"^\d{1,3}(\.\d{1,3}){3}$")]
     private static partial Regex IpRegex();
-    [GeneratedRegex(@"^\s*(?:(?:SELECT|INSERT|UPDATE|DELETE|WITH|MERGE|TRUNCATE|UPSERT)\b[\s\S]*?\b(?:FROM|INTO|SET|TABLE|USING)\b|(?:EXEC|EXECUTE|CALL)\s+[\w\[\]"".]+)", RegexOptions.IgnoreCase)]
+    // Procedure calls are matched strictly because UI copy is full of "Call list", "CALL ROW", "Execute payment":
+    // EXEC/EXECUTE must be all upper or all lower case, and CALL needs the parenthesised argument list SQL requires.
+    private const string ExecKeyword = @"(?-i:EXEC(?:UTE)?|exec(?:ute)?)";
+    private const string CallKeyword = @"(?-i:CALL|call)";
+
+    [GeneratedRegex(@"^\s*(?:(?:SELECT|INSERT|UPDATE|DELETE|WITH|MERGE|TRUNCATE|UPSERT)\b[\s\S]*?\b(?:FROM|INTO|SET|TABLE|USING)\b|" + ExecKeyword + @"\s+[\w\[\]"".]+|" + CallKeyword + @"\s+[\w\[\]"".]+\s*\()", RegexOptions.IgnoreCase)]
     private static partial Regex SqlStartRegex();
 
     private const string SqlIdent = @"(?<t>(?:[\[""`]?[A-Za-z_][\w$]*[\]""`]?\.){0,2}[\[""`]?[A-Za-z_#@][\w$]*[\]""`]?)";
@@ -349,6 +360,6 @@ public static partial class AnalysisKit
     private static partial Regex SqlWriteRegex();
     [GeneratedRegex(@"(?<!DELETE\s+)\b(?:FROM|JOIN)\s+" + SqlIdent, RegexOptions.IgnoreCase)]
     private static partial Regex SqlReadRegex();
-    [GeneratedRegex(@"\b(?:EXEC|EXECUTE|CALL)\s+(?!sp_executesql\b)" + SqlIdent, RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(?:" + ExecKeyword + @"\s+(?!sp_executesql\b)" + SqlIdent + "|" + CallKeyword + @"\s+" + SqlIdent + @"(?=\s*\())", RegexOptions.IgnoreCase)]
     private static partial Regex SqlExecRegex();
 }

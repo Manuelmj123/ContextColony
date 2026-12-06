@@ -143,14 +143,25 @@ public static partial class ManifestKit
 // ====================================================================== npm
 
 /// <summary>package.json: npm dependencies (DependsOn package nodes), the package name it provides, frameworks and entry scripts.</summary>
-public sealed class PackageJsonAnalyzer : ILanguageAnalyzer
+public sealed partial class PackageJsonAnalyzer : ILanguageAnalyzer
 {
     public string Name => "package-json";
     public bool CanAnalyze(SourceDocument document) => FileName(document.Path) == "package.json";
 
+    /// <summary>
+    /// A package.json inside served static assets or a copied-in library folder (for example
+    /// <c>wwwroot/lib/signalr/package.json</c>) describes someone else's package, not this repository's: treating
+    /// it as "provides @microsoft/signalr" would link every consumer of that public package to this repository.
+    /// </summary>
+    public static bool IsVendoredCopy(string path) => VendoredPathRegex().IsMatch(path.Replace('\\', '/'));
+
+    [GeneratedRegex(@"(?i)(^|/)(wwwroot|public|static|assets|bower_components|third[-_]?party|vendors?|external)/")]
+    private static partial Regex VendoredPathRegex();
+
     public AnalysisResult Analyze(SourceDocument document)
     {
         var result = new AnalysisResult();
+        if (IsVendoredCopy(document.Path)) return result;
         using var json = ManifestKit.TryParseJson(document.Content);
         if (json is null || json.RootElement.ValueKind != JsonValueKind.Object) return result;
         var root = json.RootElement;

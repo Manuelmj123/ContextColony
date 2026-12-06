@@ -224,4 +224,4 @@ Commit messages: short imperative subject line (for example `Add Ruby analyzer`)
 ## Releases
 
 Maintainers tag `vX.Y.Z` on `main`. The release workflow builds multi-architecture images, pushes them to
-`ghcr.io/OWNER/contextcolony` and creates a GitHub release using the matching CHANGELOG section.
+`ghcr.io/manuelmj123/contextcolony` and creates a GitHub release using the matching CHANGELOG section.

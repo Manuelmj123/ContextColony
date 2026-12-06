@@ -3,7 +3,7 @@
   "contentVersion": "1.0.0.0",
   "parameters": {
     "namePrefix": { "value": "contextcolony" },
-    "image": { "value": "ghcr.io/OWNER/contextcolony:0.1.0" },
+    "image": { "value": "ghcr.io/manuelmj123/contextcolony:0.1.0" },
     "postgresAdminLogin": { "value": "colonyadmin" },
     "postgresSkuName": { "value": "Standard_B2s" },
     "postgresSkuTier": { "value": "Burstable" },

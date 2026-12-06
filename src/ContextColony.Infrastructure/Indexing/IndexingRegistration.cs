@@ -10,7 +10,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ContextColony.Infrastructure.Indexing;
 
-// OWNER: indexing agent.
 /// <summary>
 /// DI for the indexing engine. Lifetimes: analyzers, detector, scanner and pipeline are pure → singletons;
 /// anything touching <c>ColonyDbContext</c> is scoped; hosted services create their own scopes.
