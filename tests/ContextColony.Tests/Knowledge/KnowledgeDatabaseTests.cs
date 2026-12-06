@@ -17,13 +17,13 @@ using Xunit.Abstractions;
 
 namespace ContextColony.Tests.Knowledge;
 
-/// <summary>Skips (passes vacuously) unless COLONY_TEST_DB holds a connection string to a migrated database.</summary>
+/// <summary>Skips (passes vacuously) unless COLONY_TEST_DB holds a connection string to a Postgres database with pgvector (the test applies migrations).</summary>
 public sealed class DbFactAttribute : FactAttribute
 {
     public DbFactAttribute()
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("COLONY_TEST_DB")))
-            Skip = "Set COLONY_TEST_DB to a Postgres connection string (with pgvector, pg_trgm and migrations applied) to run.";
+            Skip = "Set COLONY_TEST_DB to a Postgres connection string (pgvector image; the test applies migrations) to run.";
     }
 }
 
@@ -44,6 +44,10 @@ public sealed class KnowledgeDatabaseTests(ITestOutputHelper output)
         var services = new ServiceCollection().AddLogging().AddSingleton<IConfiguration>(config);
         services.AddColonyInfrastructure(config);
         await using var sp = services.BuildServiceProvider();
+
+        // Bring the schema up to date so the test also runs against a fresh, empty database (as in CI).
+        await using (var migrateScope = sp.CreateAsyncScope())
+            await migrateScope.ServiceProvider.GetRequiredService<ColonyDbContext>().Database.MigrateAsync();
 
         var wsId = Guid.NewGuid();
         try
