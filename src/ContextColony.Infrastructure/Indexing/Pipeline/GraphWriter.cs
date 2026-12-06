@@ -162,6 +162,28 @@ public sealed class GraphWriter(NpgsqlDataSource dataSource)
             cmd.Parameters.Add(new NpgsqlParameter<Guid>("repo", repositoryId));
             await cmd.ExecuteNonQueryAsync(ct);
         }
+        // Tables/procedures defined by several repositories (a schema project plus an app's setup script) end up owned
+        // by whichever indexer wrote last. Settle them the way RelationshipBuilder.PickSchemaOwner does: the repository
+        // defining the most schema objects, then the current owner, then the name.
+        await using (var cmd = new NpgsqlCommand("""
+            WITH defs AS (
+                SELECT DISTINCT e.target_node_id AS node, e.produced_by_repository_id AS repo
+                FROM graph_edges e JOIN graph_nodes t ON t.id = e.target_node_id
+                WHERE e.workspace_id = @ws AND e.kind = 0 AND t.kind IN (4, 5) AND e.produced_by_repository_id IS NOT NULL),
+            size AS (SELECT repo, count(*) AS c FROM defs GROUP BY repo),
+            contested AS (SELECT node FROM defs GROUP BY node HAVING count(*) > 1),
+            best AS (
+                SELECT DISTINCT ON (d.node) d.node, d.repo
+                FROM defs d JOIN contested USING (node) JOIN size s ON s.repo = d.repo
+                JOIN repositories r ON r.id = d.repo JOIN graph_nodes t ON t.id = d.node
+                ORDER BY d.node, s.c DESC, (d.repo = t.repository_id) DESC, r.name COLLATE "C")
+            UPDATE graph_nodes n SET repository_id = b.repo
+            FROM best b WHERE n.id = b.node AND n.repository_id IS DISTINCT FROM b.repo
+            """, conn))
+        {
+            cmd.Parameters.Add(new NpgsqlParameter<Guid>("ws", workspaceId));
+            await cmd.ExecuteNonQueryAsync(ct);
+        }
         await using (var cmd = new NpgsqlCommand("""
             DELETE FROM graph_nodes n
             WHERE n.workspace_id = @ws AND n.kind <> 0 AND n.updated_at < @cutoff

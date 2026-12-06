@@ -84,6 +84,10 @@ public sealed class RepositoryIndexer(
             repo = await MutateAsync(repoId, r => { r.Status = RepositoryStatus.Syncing; }, "syncing", ct) ?? repo;
             await progress.ReportAsync(2, $"Syncing {repo.Name}", ct);
             var checkout = await git.SyncAsync(repo, ct);
+            // A local folder is indexed as it is checked out; the configured branch is never used for it. Record the
+            // branch actually found ("local" for a plain folder) so the dashboard does not show the "main" default.
+            if (repo.Provider == RepositoryProvider.Local && !string.IsNullOrWhiteSpace(checkout.Branch) && checkout.Branch != "HEAD" && checkout.Branch != repo.Branch)
+                repo = await MutateAsync(repoId, r => { r.Branch = checkout.Branch; }, "branch", ct) ?? repo;
             var isGit = !GitService.IsLocalSha(checkout.HeadSha);
             var full = forceFull || repo.LastIndexedCommit is null || GitService.IsLocalSha(repo.LastIndexedCommit) == isGit;
             stats.FromCommit = repo.LastIndexedCommit;

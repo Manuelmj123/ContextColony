@@ -5,7 +5,6 @@ using Microsoft.Extensions.Http.Resilience;
 
 namespace ContextColony.Infrastructure.AI;
 
-// OWNER: knowledge agent.
 /// <summary>
 /// AI layer registration. All AI services are singletons: they persist through raw SQL (NpgsqlDataSource)
 /// rather than the scoped DbContext, so they are safe to use from hosted services and never flush a caller's

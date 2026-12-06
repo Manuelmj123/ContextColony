@@ -419,6 +419,31 @@ public sealed partial class TypeScriptAnalyzer : ILanguageAnalyzer
             AddConsume(result, lex, lines, verb, raw, m.Index, recv.Contains("http", StringComparison.OrdinalIgnoreCase) && recv.StartsWith("this.") ? "angular-httpclient" : recv);
         }
 
+        // Service classes on a shared API base class: `class CartService extends PortalApi { list() { return this.request('Cart'); } }`.
+        // The base class prepends the API base URL, so the literal is a path relative to it.
+        if (ApiBaseClassRegex().IsMatch(code))
+        {
+            foreach (Match m in WrapperCallRegex().Matches(code))
+            {
+                var argStart = m.Index + m.Length;
+                var s = lex.StringAt(argStart);
+                if (s is null || !RelativeWrapperPathRegex().IsMatch(s.Value)) continue;
+                var verb = m.Groups["verb"].Value.ToUpperInvariant();
+                if (verb == "REQUEST")
+                {
+                    verb = "GET";
+                    var close = lex.MatchClose(argStart - 1);
+                    var comma = close > 0 ? code.IndexOf(',', s.End) : -1;
+                    if (comma > 0 && comma < close && lex.StringAt(comma + 1) is { } second)
+                        verb = HttpVerbs.Contains(second.Value.ToUpperInvariant()) ? second.Value.ToUpperInvariant() : "ANY";
+                    else if (comma > 0 && comma < close)
+                        verb = "ANY"; // method passed as a variable
+                }
+                var path = s.Value.TrimStart('/');
+                AddConsume(result, lex, lines, verb, "/" + path, m.Index, "api-base-class");
+            }
+        }
+
         // axios({ url: '/x', method: 'post' }) / axios.request({...})
         foreach (Match m in AxiosObjectRegex().Matches(code))
         {
@@ -564,7 +589,18 @@ public sealed partial class TypeScriptAnalyzer : ILanguageAnalyzer
     private static partial Regex NestControllerRegex();
     [GeneratedRegex(@"@(?<verb>Get|Post|Put|Delete|Patch|All|Options|Head)\s*\(")]
     private static partial Regex NestVerbRegex();
-    [GeneratedRegex(@"(?<![\w$.])(?:window\.)?fetch\s*\(\s*")]
+    private static readonly HashSet<string> HttpVerbs = ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"];
+    // a base class named like an HTTP API wrapper: PortalApi, OrdersClient, BaseHttpService (not "Component", "Error")
+    [GeneratedRegex(@"\bclass\s+[A-Za-z_$][\w$]*\s+extends\s+[\w$.]*(?:Api|API|Client|Http|HttpService)\b")]
+    private static partial Regex ApiBaseClassRegex();
+    [GeneratedRegex(@"\b(?:this|super)\.(?<verb>request|get|post|put|delete|patch)\s*\(")]
+    private static partial Regex WrapperCallRegex();
+    // "Cart", "Cart/count", "Checkout/Quote/${id}" - a relative path, not a sentence, URL or file name
+    [GeneratedRegex(@"^/?[A-Za-z_][\w\-]*(?:/(?:[\w\-.]+|\$\{[^}]*\}))*/?$")]
+    private static partial Regex RelativeWrapperPathRegex();
+
+    // fetch(...) and fetch-compatible helpers such as apiFetch(...) / authFetch(...)
+    [GeneratedRegex(@"(?<![\w$.])(?:window\.)?(?:fetch|[a-z][A-Za-z0-9]*Fetch)\s*\(\s*")]
     private static partial Regex FetchRegex();
     [GeneratedRegex(@"(?<recv>(?:this\.)?[A-Za-z_$][\w$]*)\.(?<verb>get|post|put|delete|patch|head|options|request)\s*(?:<[^>()]*(?:<[^>()]*>)?[^>()]*>)?\s*\(\s*")]
     private static partial Regex ClientCallRegex();

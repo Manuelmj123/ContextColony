@@ -12,8 +12,8 @@ Deployment is cloud-agnostic; Azure is one supported option, not a requirement.
 
 ## The image
 
-`ghcr.io/OWNER/contextcolony:<version>` (also `latest`), for `linux/amd64` and `linux/arm64`. `OWNER` is a
-placeholder for the GitHub user or organization that publishes the image; replace it, or build your own with
+`ghcr.io/manuelmj123/contextcolony:<version>` (also `latest`), for `linux/amd64` and `linux/arm64`. You can also
+build your own with
 `docker build -t contextcolony:local .`.
 
 | Entry point | Command |
@@ -49,7 +49,7 @@ others connect.
    POSTGRES_PASSWORD=<long random letters and digits>
    CONTEXTCOLONY_DOMAIN=colony.example.com
    CONTEXTCOLONY_PUBLIC_URL=https://colony.example.com
-   CONTEXTCOLONY_IMAGE=ghcr.io/OWNER/contextcolony:0.1.0
+   CONTEXTCOLONY_IMAGE=ghcr.io/manuelmj123/contextcolony:0.1.0
    ```
 
 4. Start:

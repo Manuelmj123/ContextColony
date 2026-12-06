@@ -46,4 +46,4 @@ Initial feature set planned for **0.1.0**:
 - Demo polyglot ecosystem in `examples/`.
 - CI (build, test, dashboard lint/typecheck/build, Docker build), CodeQL, Dependabot and multi-arch image releases to GHCR.
 
-[Unreleased]: https://github.com/OWNER/contextcolony/commits/main
+[Unreleased]: https://github.com/Manuelmj123/ContextColony/commits/main

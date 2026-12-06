@@ -16,11 +16,10 @@ Allow 4 GB of RAM for Docker (8 GB if you enable the Ollama profile) and a few G
 ## 2. Configure and start
 
 ```bash
-git clone https://github.com/OWNER/contextcolony.git
-cd contextcolony
+git clone https://github.com/Manuelmj123/ContextColony.git
+cd ContextColony
 ```
 
-(`OWNER` is a placeholder for the GitHub user or organization hosting the project.)
 
 ### Option A: bootstrap script (recommended)
 

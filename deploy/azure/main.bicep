@@ -19,8 +19,8 @@ param location string = resourceGroup().location
 @maxLength(16)
 param namePrefix string = 'contextcolony'
 
-@description('Container image to run. Replace OWNER with the GitHub user/organization that publishes it.')
-param image string = 'ghcr.io/OWNER/contextcolony:latest'
+@description('Container image to run. Published by the release workflow.')
+param image string = 'ghcr.io/manuelmj123/contextcolony:latest'
 
 @description('Optional private registry server (e.g. ghcr.io or myregistry.azurecr.io). Leave empty for public images.')
 param registryServer string = ''

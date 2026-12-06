@@ -34,7 +34,7 @@ PostgreSQL server (version 15+ with the `vector` and `pg_trgm` extensions availa
 
 | Variable | Default | Maps to | Description |
 |---|---|---|---|
-| `CONTEXTCOLONY_IMAGE` | `contextcolony:local` | (image) | Image to run. `contextcolony:local` is built from the checkout; use `ghcr.io/OWNER/contextcolony:<version>` for releases (`OWNER` = publishing GitHub user/org) |
+| `CONTEXTCOLONY_IMAGE` | `contextcolony:local` | (image) | Image to run. `contextcolony:local` is built from the checkout; use `ghcr.io/manuelmj123/contextcolony:<version>` for releases |
 | `CONTEXTCOLONY_BIND_ADDRESS` | `127.0.0.1` | (host interface) | `0.0.0.0` exposes the port to your network |
 | `CONTEXTCOLONY_PORT` | `8080` | (host port) | Dashboard, REST API and MCP endpoint |
 | `CONTEXTCOLONY_PUBLIC_URL` | `http://localhost:8080` | `App__PublicUrl` | Base URL used for links, webhook URLs, MCP URL and agent setup snippets |

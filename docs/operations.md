@@ -80,7 +80,7 @@ docker compose up -d contextcolony
 ```
 
 - With `CONTEXTCOLONY_IMAGE=contextcolony:local` the script pulls the latest source (fast-forward only) and rebuilds.
-- With a published image (`ghcr.io/OWNER/contextcolony:<version>`), first change the tag in `.env`, then run the
+- With a published image (`ghcr.io/manuelmj123/contextcolony:<version>`), first change the tag in `.env`, then run the
   script; it pulls the image and recreates the containers.
 - Read [CHANGELOG.md](../CHANGELOG.md) before upgrading across minor versions.
 

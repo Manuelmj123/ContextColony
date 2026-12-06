@@ -28,7 +28,7 @@ CONTEXTCOLONY_PUBLIC_URL=http://localhost:8090
 
 The first `docker compose up --build` restores NuGet and npm packages and compiles the backend and dashboard.
 Subsequent builds use the layer cache. To avoid building, use a published image:
-`CONTEXTCOLONY_IMAGE=ghcr.io/OWNER/contextcolony:<version>` and `docker compose pull`.
+`CONTEXTCOLONY_IMAGE=ghcr.io/manuelmj123/contextcolony:<version>` and `docker compose pull`.
 
 ### `/health/ready` never becomes healthy
 

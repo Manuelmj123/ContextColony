@@ -23,7 +23,7 @@ services:
 
   contextcolony:
     # Use a published image in production instead of building on the server, e.g.
-    # CONTEXTCOLONY_IMAGE=ghcr.io/OWNER/contextcolony:0.1.0  (replace OWNER with the GitHub org/user).
+    # CONTEXTCOLONY_IMAGE=ghcr.io/manuelmj123/contextcolony:0.1.0
     image: ${CONTEXTCOLONY_IMAGE:-contextcolony:local}
     # Only reachable through Caddy on the internal network.
     ports: !reset []

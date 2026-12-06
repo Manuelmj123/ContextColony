@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace ContextColony.Infrastructure.Knowledge;
 
-// OWNER: knowledge agent.
 /// <summary>
 /// Knowledge engine registration. Everything touching <c>ColonyDbContext</c> is scoped; the job runner resolves the
 /// <see cref="IJobHandler"/>s (Consolidate, Reevaluate, Summarize) per job scope.
